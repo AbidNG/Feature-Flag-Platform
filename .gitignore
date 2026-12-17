@@ -1,0 +1,21 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Go binaries & test outputs
+/backend/ffp-server
+*.exe
+*.test
+*.out
+coverage.txt
+
+# OS & editor files
+.DS_Store
+*.log
+*.tmp

@@ -1,0 +1,142 @@
+# NOTE: Default passwords, JWT_SECRET, and ADMIN_API_KEY below are local demo credentials only.
+# Override them via environment variables or a secrets manager before any non-local deployment.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ffp
+      POSTGRES_PASSWORD: ffp_secret_password
+      POSTGRES_DB: feature_flags
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ffp -d feature_flags"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  management-api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      PORT: "8080"
+      SERVICE_MODE: "management"
+      POSTGRES_DSN: "postgres://ffp:ffp_secret_password@postgres:5432/feature_flags?sslmode=disable"
+      REDIS_ADDR: "redis:6379"
+      JWT_SECRET: "ffp-production-jwt-secret-change-me"
+      ADMIN_API_KEY: "ffp-admin-key-dev"
+    ports:
+      - "${MGMT_PORT:-8081}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  evaluation-service:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      PORT: "8080"
+      SERVICE_MODE: "evaluation"
+      POSTGRES_DSN: "postgres://ffp:ffp_secret_password@postgres:5432/feature_flags?sslmode=disable"
+      REDIS_ADDR: "redis:6379"
+      ROLLBACK_INTERVAL_MS: "2000"
+    ports:
+      - "${EVAL_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  distribution-service:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      PORT: "8080"
+      SERVICE_MODE: "distribution"
+      POSTGRES_DSN: "postgres://ffp:ffp_secret_password@postgres:5432/feature_flags?sslmode=disable"
+      REDIS_ADDR: "redis:6379"
+    ports:
+      - "${DIST_PORT:-8082}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  rollback-engine:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      PORT: "8080"
+      SERVICE_MODE: "rollback"
+      POSTGRES_DSN: "postgres://ffp:ffp_secret_password@postgres:5432/feature_flags?sslmode=disable"
+      REDIS_ADDR: "redis:6379"
+      ROLLBACK_INTERVAL_MS: "2000"
+    ports:
+      - "${RB_PORT:-8083}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  dashboard:
+    build:
+      context: ./dashboard
+    ports:
+      - "${DASHBOARD_PORT:-3000}:80"
+    depends_on:
+      - management-api
+      - evaluation-service
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    depends_on:
+      - evaluation-service
+      - management-api
+      - distribution-service
+      - rollback-engine
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  postgres_data:
+  redis_data:

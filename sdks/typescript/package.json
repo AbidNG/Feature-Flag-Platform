@@ -1,0 +1,21 @@
+{
+  "name": "@ffp/sdk",
+  "version": "1.0.0",
+  "description": "TypeScript SDK for Feature Flag Platform with local caching, SSE live updates, polling fallback, deterministic rollout evaluation, and telemetry",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --experimental-strip-types --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}
