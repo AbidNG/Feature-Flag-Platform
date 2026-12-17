@@ -1,0 +1,54 @@
+{
+  "title": "Feature Flag Platform - Progressive Delivery & Rollbacks",
+  "uid": "ffp-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Evaluation Rate (req/s)",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "sum(rate(ffp_flag_evaluations_total[1m]))", "refId": "A" }]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Active SSE SDK Clients",
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+      "targets": [{ "expr": "sum(ffp_active_sse_clients)", "refId": "A" }]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Total Automated Rollbacks",
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
+      "targets": [{ "expr": "sum(ffp_rollbacks_total{trigger_type=\"auto\"})", "refId": "A" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "p95 Evaluation Latency (ms)",
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
+      "targets": [{ "expr": "histogram_quantile(0.95, sum(rate(ffp_flag_evaluation_duration_seconds_bucket[1m])) by (le)) * 1000", "refId": "A" }]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Flag Evaluations by Variation & Reason",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "targets": [{ "expr": "sum by (flag_key, variation_key, reason) (rate(ffp_flag_evaluations_total[1m]))", "refId": "A" }]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "SDK Reported Errors & Rollback Triggers",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "targets": [
+        { "expr": "sum by (flag_key) (rate(ffp_sdk_errors_total[1m]))", "refId": "A" },
+        { "expr": "sum by (flag_key, action) (increase(ffp_rollbacks_total[5m]))", "refId": "B" }
+      ]
+    }
+  ]
+}

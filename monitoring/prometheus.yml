@@ -1,0 +1,17 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: "ffp-management-api"
+    static_configs:
+      - targets: ["management-api:8080"]
+  - job_name: "ffp-evaluation-service"
+    static_configs:
+      - targets: ["evaluation-service:8080"]
+  - job_name: "ffp-distribution-service"
+    static_configs:
+      - targets: ["distribution-service:8080"]
+  - job_name: "ffp-rollback-engine"
+    static_configs:
+      - targets: ["rollback-engine:8080"]
